@@ -1,0 +1,26 @@
+#!/bin/bash
+# 1 — 装完进入 macOS 桌面后，在终端运行：bash /Volumes/UnPlugged/1
+set -u
+
+HERE="$(cd "$(dirname "$0")" && pwd -P)"
+SRC="$HERE/装完后工具"
+DEST="$HOME/Desktop/黑苹果后续"
+
+if [ ! -f "$SRC/1-切换配置并重启.command" ] || [ ! -f "$SRC/2-安装独显驱动.command" ]; then
+    echo "错误：U 盘里找不到「装完后工具」文件夹或其中的脚本。"
+    exit 1
+fi
+
+echo "正在把后续工具复制到桌面：$DEST"
+rm -rf "$DEST"
+mkdir -p "$DEST"
+if command -v ditto >/dev/null 2>&1; then
+    ditto "$SRC" "$DEST" || { echo "复制失败"; exit 1; }
+else
+    cp -R "$SRC/." "$DEST/" || { echo "复制失败"; exit 1; }
+fi
+chmod -R u+rwX "$DEST"
+find "$DEST" -name '*.command' -type f -exec chmod +x {} \; 2>/dev/null || true
+xattr -dr com.apple.quarantine "$DEST" >/dev/null 2>&1 || true
+
+exec bash "$DEST/1-切换配置并重启.command"

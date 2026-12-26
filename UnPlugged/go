@@ -1,0 +1,107 @@
+#!/bin/bash
+set -u
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd -P)"
+PKG="$SCRIPT_DIR/InstallAssistant.pkg"
+
+echo "========================================"
+echo " Sequoia 15.8.4 极简离线安装脚本 (go)"
+echo "========================================"
+
+if [ ! -f "$PKG" ]; then
+    echo "错误: 找不到 $PKG"
+    exit 1
+fi
+
+# 1. Find target volume (prefer /Volumes/macOS, else ask user to pick)
+TARGET=""
+if [ -d "/Volumes/macOS" ]; then
+    TARGET="/Volumes/macOS"
+else
+    echo "当前已挂载的卷:"
+    i=0
+    VOLS=()
+    for v in /Volumes/*; do
+        [ -d "$v" ] || continue
+        b="$(basename "$v")"
+        case "$b" in
+            "OS X Base System"|"macOS Base System"|"Recovery"|"Preboot"|"Update"|"VM"|"OPENCORE"|"UnPlugged"|"u"|"VTOYEFI") continue ;;
+        esac
+        if [ "$v" = "$SCRIPT_DIR" ]; then continue; fi
+        i=$((i+1))
+        VOLS+=("$v")
+        echo "  $i) $v"
+    done
+    if [ "$i" -eq 0 ]; then
+        echo "没有找到可用的目标硬盘卷！请先在「磁盘工具」把西数蓝盘抹成 APFS（名称写 macOS）。"
+        exit 1
+    elif [ "$i" -eq 1 ]; then
+        TARGET="${VOLS[0]}"
+    else
+        read -r -p "请输入目标卷编号 (1-$i): " idx
+        if [ -z "$idx" ] || [ "$idx" -lt 1 ] || [ "$idx" -gt "$i" ] 2>/dev/null; then
+            echo "编号无效，退出。"
+            exit 1
+        fi
+        TARGET="${VOLS[$((idx-1))]}"
+    fi
+fi
+
+echo "目标安装卷: $TARGET"
+read -r -p "确认开始离线展开并安装到 [$TARGET] ? (y/n): " yn
+case "$yn" in
+    [Yy]*) ;;
+    *) echo "已取消。"; exit 0 ;;
+esac
+
+WORK="$TARGET/macOS-Installer"
+APP="$WORK/Install macOS Sequoia.app"
+
+# 2. Reuse already-extracted app if complete, otherwise expand InstallAssistant.pkg
+if [ -x "$APP/Contents/Resources/startosinstall" ] && [ -f "$APP/Contents/SharedSupport/SharedSupport.dmg" ]; then
+    echo "检测到 $APP 已完整存在，跳过解包！"
+else
+    rm -rf "$WORK"
+    mkdir -p "$WORK"
+    echo "[1/3] 正在展开 InstallAssistant.pkg 到 $WORK (无进度显示，约需 3-25 分钟，请勿关闭终端)..."
+    if [ -x "/usr/bin/caffeinate" ]; then
+        caffeinate -d -i pkgutil --expand-full "$PKG" "$WORK/pkg"
+    else
+        pkgutil --expand-full "$PKG" "$WORK/pkg"
+    fi
+    if [ $? -ne 0 ]; then
+        echo "错误: pkgutil --expand-full 失败！"
+        exit 1
+    fi
+
+    FOUND_APP="$(find "$WORK/pkg" -name "Install*.app" -type d 2>/dev/null | head -n 1)"
+    if [ -z "$FOUND_APP" ] || [ ! -d "$FOUND_APP" ]; then
+        echo "错误: 解包后未找到 Install*.app！"
+        exit 1
+    fi
+    mv "$FOUND_APP" "$APP"
+    rm -rf "$WORK/pkg"
+
+    echo "[2/3] 正在拷贝 SharedSupport.dmg 到硬盘 (约 14.6 GB，完成后即可不依赖 U 盘)..."
+    mkdir -p "$APP/Contents/SharedSupport"
+    if [ -x "/usr/bin/caffeinate" ]; then
+        caffeinate -d -i cp "$PKG" "$APP/Contents/SharedSupport/SharedSupport.dmg"
+    else
+        cp "$PKG" "$APP/Contents/SharedSupport/SharedSupport.dmg"
+    fi
+    if [ $? -ne 0 ]; then
+        echo "错误: 拷贝 SharedSupport.dmg 失败！"
+        exit 1
+    fi
+fi
+
+echo "[3/3] 正在启动 macOS Sequoia 安装程序..."
+echo "提示: 请确认已插上电源线，安装期间勿关闭终端窗口。"
+"$APP/Contents/Resources/startosinstall" --volume "$TARGET" --agreetolicense --forcequitapps --nointeraction
+RC=$?
+if [ $RC -ne 0 ]; then
+    echo "startosinstall 返回错误码 $RC，尝试拉起图形安装界面..."
+    "$APP/Contents/MacOS/InstallAssistant"
+else
+    echo "准备阶段已完成。系统应会在倒计时后自动重启；若长时间无反应，请在此终端输入 reboot 回车。"
+fi

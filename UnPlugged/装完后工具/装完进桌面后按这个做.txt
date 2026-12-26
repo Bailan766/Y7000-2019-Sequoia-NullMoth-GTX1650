@@ -1,0 +1,62 @@
+拯救者 Y7000 2019 — 装完进入 macOS 桌面后（极简版，全程离线）
+
+【只需要在终端输入这一行】
+    bash /Volumes/UnPlugged/1
+
+它会自动把 U 盘的「装完后工具」复制到桌面「黑苹果后续」，切换到过渡配置（仅放宽 SIP），然后提示按回车重启。
+（提示输入密码时输入开机密码；输入时屏幕不显示字符是正常的。）
+
+────────────────────────────────────────
+第 1 步之后（脚本自动重启后）
+────────────────────────────────────────
+1. 继续用 U 盘启动：开机按 F12 → 选 U 盘对应的 OPENCORE → 在 OpenCore 菜单里选 macOS 回车。
+2. 进入桌面后，打开桌面的「黑苹果后续」文件夹，双击运行：
+       2-安装独显驱动.command
+   它会自动完成：
+   - 校验离线包与显卡固件（约 280MB）
+   - 安装 NullMoth 3.4.1 的 GTX 1650 驱动（需要输入一次开机密码）
+   - 切换到最终的「独显 + Wi-Fi」配置（启用 AirportItlwm，保留 nvme=-1 与 SIP 0x0A43）
+   - 把 EFI 写入西数蓝盘的 EFI 分区（完全不动内置三星 PM981）
+   - 删除约 15.7GB 的 /macOS-Installer 安装缓存
+   - 提示按回车后自动重启
+3. 重启后（首次用独显启动可能停在 PCI configuration end 约 1 分钟，请耐心等，不要强制关机）：
+   - Wi-Fi 应该已经可以直接连接（点右上角 Wi-Fi 图标）。
+   - 打开「系统设置 → 隐私与安全性」，如果提示需要允许 NullMoth 系统扩展：点「允许」，然后按提示再重启一次。
+
+────────────────────────────────────────
+怎么确认成功了（可选）
+────────────────────────────────────────
+在「终端」里输入：
+    system_profiler SPDisplaysDataType | head -25
+应看到 NVIDIA GeForce GTX 1650 以及 Metal: Supported。
+
+────────────────────────────────────────
+以后不插 U 盘启动
+────────────────────────────────────────
+重启按 F12，选择西数蓝盘（250GB SSD / RTL9201 硬盘盒）对应的 UEFI 启动项（可能显示为 UEFI OS、EFI Hard Drive 或 250GB SSD 等）。
+- 如果没看到西数蓝盘启动项：先继续插着 U 盘用（U 盘 EFI 已是最终配置，效果一样）；稍后可以用 MountEFI 挂载西数蓝盘 EFI 检查是否已有 EFI/OC/config.plist。
+
+────────────────────────────────────────
+出问题怎么救（都在 U 盘上操作）
+────────────────────────────────────────
+- 开不了机 / 黑屏 / 卡死：
+  把 U 盘 OPENCORE/EFI/OC 里的 config-install.plist 复制一份改名为 config.plist（覆盖），
+  就回到安装时的保底配置（不启用独显和 Wi-Fi），能正常进桌面；也可以直接在 U 盘 OPENCORE/EFI/OC 里把
+  config.plist 改名/替换为 config-install.plist 的内容（Windows 下也能操作 G:\EFI\OC）。
+  第 1 步已自动备份 config-install.plist，不要删它。
+- 驱动装失败：直接再次双击「2-安装独显驱动.command」重试；它每次都会重新校验离线包。
+- 不要删除 U 盘 OPENCORE/EFI/OC 里的：
+  config.plist、config-install.plist、config-stage1.plist、config-nullmoth.plist
+- OPENCORE 根目录的 opencore-*.txt 是 OpenCore 日志（如果生成了），排错时把它和报错照片一起发给协助者。
+
+────────────────────────────────────────
+文件夹里都是什么（不用手动运行）
+────────────────────────────────────────
+- nullmoth-nvidia-3.4.1.tar.gz    NullMoth 3.4.1 离线安装包（181MB，SHA-256 见 SHA256SUMS.txt）
+- nvfw\nvidia\620.70.06\*.bin      GTX 1650 固件 4 个文件（约 99MB；取自 Ubuntu 官方 nvidia-firmware-620-server-620.70.06 包，
+                                   每个文件的 SHA-256 都与 NullMoth fw_fetch.sh 内置的官方 pin 完全一致）
+- 1-切换配置并重启.command         第 1 步（由 U 盘的 1 脚本自动调用）
+- 2-安装独显驱动.command           第 2 步（重启后双击）
+- 1401-Mac-3.4.1.dmg              官方 3.3MB 联网下载器，离线安装不要用它
+- HeliPort.dmg / itlwm            备用 Wi-Fi 方案，本流程不用
+- MountEFI-master.zip / GenSMBIOS-master.zip   备用小工具（挂载 EFI / 生成三码）

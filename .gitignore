@@ -1,0 +1,13 @@
+# macOS installers & large proprietary images
+*.pkg
+*.dmg
+!UnPlugged/装完后工具/1401-Mac-3.4.1.dmg
+!UnPlugged/装完后工具/HeliPort.dmg
+*.iso
+*.tar.gz
+*.bin
+opencore-*.txt
+System Volume Information/
+.fseventsd/
+.DS_Store
+Thumbs.db

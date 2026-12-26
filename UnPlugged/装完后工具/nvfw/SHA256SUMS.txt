@@ -1,0 +1,14 @@
+# NullMoth GTX 1650 离线显卡固件（NVIDIA 620.70.06，GSP firmware）
+#
+# 来源：Ubuntu 官方 multiverse 软件包
+#   nvidia-firmware-620-server-620.70.06_620.70.06-0ubuntu0.24.04.1_amd64.deb
+#   镜像：https://mirrors.aliyun.com/ubuntu/pool/multiverse/n/nvidia-graphics-drivers-620-server/
+#   该 deb 的 SHA-256：7b4863a48d1d41dbf57eddfad41184bfdcf18b0fe9e372a0c7b0f5024d532b03
+#
+# 下面 4 个文件的 SHA-256 与 NullMoth 3.4.1 的 fw_fetch.sh 里内置的官方 pin
+# （即 NVIDIA-Linux-x86_64-620.70.06.run 的 SHA-256 29118e3abd08c07559bcca3d9c76238d039490af0362a2e5bcfcbe7204afd4b1 中的对应文件）完全一致。
+# 2-安装独显驱动.command 会逐个校验后再使用。
+92af243e48c22325568ce24ef2edf5fa257b9bacc10a18fd38342cddeaf83fd8  nvidia/620.70.06/gsp_tu10x.bin
+26a32926507e19e8c92911ed6a9b7981c9699c7a10bb78cc76b4f4abcbff84b6  nvidia/620.70.06/gsp_ga10x.bin
+db482009e834e26e901bfdf1f3428d1ab54b59b645ea9b987d0f6f14f4567a4f  nvidia/620.70.06/ucodes_tu10x.bin
+b8f3d94d33cc284da4e0b758f069271818694b2ce8b50769d6a14b46df5d3cbf  nvidia/620.70.06/ucodes_ga10x.bin

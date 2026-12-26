@@ -1,0 +1,50 @@
+#!/bin/bash
+# g — 恢复环境一键启动：自动找到并挂载 UnPlugged 分区，然后运行 go
+set -u
+
+SELF_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+
+find_and_run() {
+    for d in /Volumes/*; do
+        [ -f "$d/go" ] && [ -f "$d/InstallAssistant.pkg" ] || continue
+        echo "找到安装盘：$d"
+        cd "$d" || return 1
+        exec bash "$d/go"
+    done
+    return 1
+}
+
+echo "正在查找 U 盘上的 UnPlugged 分区..."
+find_and_run && exit 0
+
+# 1) 尝试按卷名挂载
+diskutil mount UnPlugged >/dev/null 2>&1 || true
+find_and_run && exit 0
+
+# 2) 找到 OPENCORE 所在的整块 U 盘，只尝试这块盘上的其它分区
+DEV="$(df -P "$SELF_DIR" 2>/dev/null | awk 'NR==2 {print $1}')"
+DISK="${DEV%s[0-9]*}"
+if [ -n "$DISK" ]; then
+    for id in $(diskutil list "$DISK" 2>/dev/null | awk '/Microsoft Basic Data|Windows_NTFS/ {print $NF}'); do
+        [ -b "/dev/$id" ] || continue
+        diskutil mount "/dev/$id" >/dev/null 2>&1 || true
+        find_and_run && exit 0
+    done
+
+    # 3) 兜底：直接用 mount_exfat 挂到临时目录
+    mkdir -p /Volumes/u 2>/dev/null || true
+    for id in $(diskutil list "$DISK" 2>/dev/null | awk '/Microsoft Basic Data|Windows_NTFS/ {print $NF}'); do
+        /sbin/mount_exfat "/dev/$id" /Volumes/u >/dev/null 2>&1 || true
+        if [ -f "/Volumes/u/go" ] && [ -f "/Volumes/u/InstallAssistant.pkg" ]; then
+            echo "找到安装盘：/Volumes/u"
+            cd /Volumes/u || exit 1
+            exec bash /Volumes/u/go
+        fi
+        diskutil unmount /Volumes/u >/dev/null 2>&1 || true
+    done
+fi
+
+echo
+echo "没有自动找到 U 盘上的 UnPlugged 分区（go + InstallAssistant.pkg）。"
+echo "请确认 U 盘插好，然后在终端执行 diskutil list 查看；或重启后再试一次。"
+exit 1

@@ -1,0 +1,64 @@
+拯救者 Y7000 2019 — macOS Sequoia 15.8.4（24H326）全离线安装 + 装完自动配置 极简步骤
+================================================================================
+
+U 盘现状（都在同一块 64GB U 盘上）
+- OPENCORE（G:，FAT32，2GB）：EFI 引导 + 恢复镜像 com.apple.recovery.boot
+  - EFI/OC/config.plist            安装用（保持未改动）
+  - EFI/OC/config-stage1.plist     装完第 1 步用：只把 SIP 放宽到 0x0A43（过渡配置，仍能正常进桌面）
+  - EFI/OC/config-nullmoth.plist   最终配置：NullMoth 独显版 + nvme=-1 + 屏蔽 PM981 + Wi-Fi(AirportItlwm)
+  - EFI/OC/config-nullmoth-original.plist   合并前的原始模板备份
+  - 根目录 g                        恢复环境一键启动器（自动挂载 UnPlugged 并运行 go）
+- UnPlugged（F:，exFAT，56GB）：
+  - InstallAssistant.pkg           官方 Sequoia 15.8.4 完整离线包（14.58GB，已校验）
+  - go                             离线安装脚本（展开安装包 → 启动安装器）
+  - 1                             进桌面后的一键入口（复制「装完后工具」到桌面并运行第 1 步）
+  - 装完后工具\                    离线驱动包、显卡固件、两个 .command 脚本、小工具
+  - 离线安装步骤-必看.txt          本文件
+
+一、启动 U 盘并抹掉西数蓝盘
+1. 插好 U 盘、西数蓝盘硬盘盒（直插机身 USB 3.0 口）和电源；重启按 F12，选 U 盘对应的 OPENCORE。
+   （如有多个 UEFI 项，认准 OPENCORE / 64GB U 盘，不要选 Windows / VTOYEFI。）
+2. 进入 OpenCore 菜单后用方向键选 macOS Recovery（带 dmg 的恢复项）回车；不需要重置 NVRAM。
+3. 打开「磁盘工具」→ 左上角「显示」→「显示所有设备」→ 选最顶层整块 250GB / 232.89GB 的西数蓝盘
+   （Realtek RTL9201 硬盘盒）→「抹掉」：
+       名称：macOS     格式：APFS     方案：GUID 分区图
+   完成后退出磁盘工具。※ 千万别选到内置三星 PM981（那块盘留给 Windows）。
+
+二、运行安装（只需输入一行）
+1. 顶部菜单栏「实用工具」→「终端」。
+2. 输入下面这一行回车：
+       bash /Volumes/OPENCORE/g
+   g 会自动找到并挂载 UnPlugged 分区，然后运行 go。
+3. go 会显示目标卷 /Volumes/macOS，确认后输入 y 回车。
+   - 开始展开 InstallAssistant.pkg（无进度显示，约 3-25 分钟，请勿关闭终端）。
+   - 接着自动拷贝 14.6GB 的 SharedSupport.dmg 到西数蓝盘，然后自动启动安装程序。
+   - 不要关闭终端窗口。
+4. 安装程序里选择西数蓝盘 macOS 分区，开始安装。期间会重启多次：
+   每次重启按 F12 → 选 U 盘 OPENCORE → 在 OpenCore 菜单里选「macOS Installer」或「macOS」回车，
+   直到进入「欢迎 / 设置助理」并进入桌面。※ 安装期间全程不需要网络。
+
+三、进入 macOS 桌面后（再输入一行 + 双击一次）
+1. 打开「终端」，输入：
+       bash /Volumes/UnPlugged/1
+   它会把「装完后工具」复制到桌面「黑苹果后续」，自动把配置切到过渡版（放宽 SIP）、备份 EFI 副本，
+   然后提示按回车重启（会要求输入开机密码，输入时屏幕不显示字符是正常的）。
+2. 重启后照旧 F12 → 选 U 盘 OPENCORE → OpenCore 菜单选 macOS 进桌面。
+3. 打开桌面的「黑苹果后续」文件夹，双击：
+       2-安装独显驱动.command
+   全程离线（约 1-3 分钟，需要输入一次开机密码），自动完成：
+       校验离线包与固件 → 安装 NullMoth 3.4.1 GTX 1650 驱动 → 切换最终配置（独显 + Wi-Fi）
+       → EFI 写入西数蓝盘 → 删除 /macOS-Installer 缓存 → 提示后自动重启。
+4. 重启后（首次加载独显驱动可能停在 PCI configuration end 约 1 分钟，请耐心等）：
+   - Wi-Fi 应已可用。
+   - 「系统设置 → 隐私与安全性」如提示允许 NullMoth 系统扩展，点「允许」，再重启一次。
+5. 更详细的说明和救急方法见：UnPlugged\装完后工具\装完进桌面后按这个做.txt
+
+四、常见问题
+- 恢复模式下提示找不到 /Volumes/OPENCORE/g：说明 OPENCORE 分区没有自动挂载，先在终端执行
+      diskutil list
+  找到 OPENCORE（EFI，约 2GB）那一行的 IDENTIFIER（如 disk2s1），再执行
+      diskutil mount /dev/disk2s1
+  然后重新运行  bash /Volumes/OPENCORE/g
+- 如果不小心进了 Windows / VTOYEFI：重启重新按 F12 选 U 盘 OPENCORE。
+- 如果安装过程中卡顿/报错：拍照或记录屏幕最后几行；U 盘 OPENCORE 根目录可能生成 opencore-*.txt 日志。
+- 内置三星 PM981 不需要、也不要在 macOS 里操作；最终配置已用 nvme=-1 在 macOS 内核里屏蔽它。
