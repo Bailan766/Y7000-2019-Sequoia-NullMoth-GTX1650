@@ -41,12 +41,15 @@
 
 ---
 
-## 离线大文件获取说明（仓库仅含核心 EFI + 脚本 + 文档）
+## 离线大文件与 GitHub Releases 附件
 
-受 GitHub 单文件大小限制及苹果镜像版权原因，本仓库不包含以下大文件，请按需自行准备：
-1. **macOS Sequoia 完整包 / 恢复镜像**：使用 OpenCore 官方 `macrecovery.py` 或苹果官方 `swcdn.apple.com` 下载 `InstallAssistant.pkg` 与 `com.apple.recovery.boot/`。
-2. **GTX 1650 NullMoth 3.4.1 离线驱动包**：前往 [nullmoth/nvidia-macos-driver Releases](https://github.com/nullmoth/nvidia-macos-driver/releases) 下载 `nullmoth-nvidia-3.4.1.tar.gz`，放入 `UnPlugged/装完后工具/`。
-3. **NVIDIA `620.70.06` 离线固件**（可选，免下 550 MB `.run`）：可从 Ubuntu `nvidia-firmware-620-server-620.70.06` 包提取 4 个 `.bin` 放到 `UnPlugged/装完后工具/nvfw/nvidia/620.70.06/`（哈希校验见 `UnPlugged/装完后工具/nvfw/SHA256SUMS.txt`）。
+受 GitHub Git 仓库单文件 100 MB 限制，以下离线组件托管在本仓库的 **[Releases (v1.0.0)](https://github.com/Bailan766/Y7000-2019-Sequoia-NullMoth-GTX1650/releases)** 中：
+1. **`nullmoth-nvidia-3.4.1.tar.gz`**（`181 MB`）：NullMoth 3.4.1 离线驱动包，下载后放入 `UnPlugged/装完后工具/`。
+2. **`nvfw-nvidia-620.70.06.zip`**（`69 MB`）：4 个 NVIDIA `620.70.06` 官方固件文件（提取自 Ubuntu `nvidia-firmware-620-server-620.70.06` 包，SHA-256 与 NullMoth `fw_fetch.sh` 完全一致），下载后解压到 `UnPlugged/装完后工具/` 下形成 `nvfw/nvidia/620.70.06/*.bin`。
+
+另外，以下两个苹果官方系统镜像需自行获取（因体积及版权原因未托管）：
+- **macOS Sequoia 完整包 `InstallAssistant.pkg`**（约 14.58 GB，超 GitHub Release 单文件 2 GB 上限）：通过苹果官方 `swcdn.apple.com` 或 `gibMacOS` 下载并放到 `UnPlugged/` 根目录。
+- **macOS Recovery `com.apple.recovery.boot/`**：通过 OpenCore `macrecovery.py` 下载并放到 `OPENCORE/` 根目录。
 
 完整装机与排错步骤见 [`黑苹果完整步骤.txt`](./黑苹果完整步骤.txt)。
 
