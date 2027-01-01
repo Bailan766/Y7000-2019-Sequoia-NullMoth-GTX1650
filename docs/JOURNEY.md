@@ -138,14 +138,30 @@ OpenCore 选 macos，进桌面。
   或者提前把默认项改成 macos，
   不然一走神就进 Windows 蓝屏。
 
+### 2027-01-01 傍晚：回家验完
+
+- 开机自动进 OpenCore 菜单，菜单里没有 U 盘项，
+  西数蓝盘 ESP 独立引导验证通过。
+- 启动磁盘设为 macos，重启光标自动落 macos 并自动进入。
+- 连家里 Wi-Fi 打开百度，上网正常；时区改回上海。
+- 系统报告确认 **Metal 3** 支持，内屏 1920 × 1080 @ 144 Hz。
+- boot-args 去掉 `-v` 和 `debug=0x100`，开机只剩苹果标；
+  SMBIOS 改 Custom 模式（`CustomSMBIOSGuid` + `UpdateSMBIOSMode=Custom`），
+  只对 macOS 伪装。
+- Windows 从 OpenCore 进仍蓝屏 0x7E：
+  SMBIOS 改 Custom 后仍蓝；临时禁用
+  SSDT-EC-USBX-LAPTOP、SSDT-XOSI 与 _OSI 改名补丁后仍蓝，
+  这三样排除。进 Windows 继续 F12 选 Windows Boot Manager。
+
 ## 还没完的事
 
-- [ ] 拔 U 盘，验证西数蓝盘 ESP 能独立引导 macOS
-- [ ] 验证 GTX 1650 的 Metal 加速（`system_profiler SPDisplaysDataType`）
-- [ ] 连 Wi-Fi 实测上网（目前只确认能扫到热点）
+- [x] 拔 U 盘，验证西数蓝盘 ESP 能独立引导 macOS
+- [x] 验证 GTX 1650 的 Metal 加速（Metal 3，144 Hz）
+- [x] 连 Wi-Fi 实测上网
 - [ ] 系统设置里允许 NullMoth 系统扩展（如有提示）
-- [ ] 改 config，让 Windows 能从 OpenCore 正常启动（ACPI 补丁待查）
-- [ ] 时区还是错的（桌面显示的时间差了 7 小时）
+- [ ] 改 config，让 Windows 能从 OpenCore 正常启动
+      （SMBIOS 与 EC/XOSI 三样已排除，继续排查中）
+- [x] 时区改回上海
 - [ ] 卖 Y7000 换小屏平板的计划，正式取消还是继续搁置
 
 ## 一句话总结
