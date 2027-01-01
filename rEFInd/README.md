@@ -63,6 +63,9 @@ EFI/
 ## 可选收尾：隐藏第二层 OpenCore 菜单
 
 确认 rEFInd 进 **Windows** 与 **macOS** 均已稳定后，如果不想在选完 `macOS Sequoia` 后再看到一次 OpenCore 的选择菜单：
-1. 在 `EFI\OC\config.plist` 中修改 **`Misc -> Boot -> ShowPicker = false`**（建议先留一份 `config.plist` 备份）；
+1. 在 `EFI\OC\config.plist` 中**同时修改以下两项**（建议先留一份 `config.plist` 备份）：
+   - `Misc -> Boot -> ShowPicker = false`
+   - **`Misc -> Security -> ScanPolicy = 769`**（即 `0x301`：`OC_SCAN_FILE_SYSTEM_LOCK` + `APFS` + `HFS`）
+   > ⚠️ **关键坑点**：不要只改 `ShowPicker = false` 却保留 `ScanPolicy = 0`！一旦执行过 `Reset NVRAM` 清除了默认启动盘记录，`ScanPolicy = 0` 可能会扫描并排在前面的 Windows ESP 引导项，导致隐藏 Picker 后 OpenCore 静默误进 Windows 触发 `0x7E` 蓝屏。改为 `769` 后 OpenCore 只扫描 APFS/HFS（macOS）卷、彻底忽略 Windows ESP。
 2. 修改后从 rEFInd 选 `macOS Sequoia` 会直接跳苹果启动画面；
 3. 以后若临时需要进入 OpenCore 菜单（例如执行 **`Reset NVRAM`**、**`Toggle SIP`** 或打开 **`OpenShell.efi`**），只需在 rEFInd 回车选 `macOS Sequoia` 后**立刻按住键盘左上角的 `Esc` 键**即可呼出 OpenCore Picker。

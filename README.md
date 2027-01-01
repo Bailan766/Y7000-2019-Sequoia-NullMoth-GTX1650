@@ -116,7 +116,7 @@ flowchart LR
 - **选 Windows**：按分区 GUID 原生链入 Windows 盘的 `\EFI\Microsoft\Boot\bootmgfw.efi`，**完全绕开 OpenCore**，不出现 `0x7E`；
 - **选 macOS Sequoia**：链入 macOS 盘的 `\EFI\OC\OpenCore.efi`（配置 `ostype MacOS` 与 `graphics on` 保持显卡 GOP 移交）；
 - **固定启动顺序**：进联想 BIOS（`F2` → `Boot`）把西数蓝盘移到 `Windows Boot Manager` 上方并 `F10` 保存，防止 Windows 启动后抢回第一顺位；
-- **隐藏第二层 OC 菜单**：双系统均验证无误后，可将 `EFI/OC/config.plist` 中的 `Misc -> Boot -> ShowPicker` 设为 `false`（仓库默认配置仍保持 `true` 方便首次装机）；以后临时需要 OpenCore 菜单时，在 rEFInd 回车选 macOS 后立刻按住 **`Esc`** 即可呼出。
+- **隐藏第二层 OC 菜单**：双系统均验证无误后，在 `EFI/OC/config.plist` 中同时将 `Misc -> Boot -> ShowPicker` 设为 `false`、**`Misc -> Security -> ScanPolicy` 设为 `769`**（`0x301`，仅扫描 APFS/HFS，彻底忽略 Windows ESP，防止 `Reset NVRAM` 后隐藏菜单下 OpenCore 静默误进 Windows 触发 `0x7E`；仓库默认配置仍保持 `ShowPicker = true`、`ScanPolicy = 0` 方便首次装机）；以后临时需要 OpenCore 菜单时，在 rEFInd 回车选 macOS 后立刻按住 **`Esc`** 即可呼出。
 
 详细图文操作与示例模板见 [`rEFInd/README.md`](./rEFInd/README.md) 与 [`rEFInd/refind.conf.example`](./rEFInd/refind.conf.example)。
 
