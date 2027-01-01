@@ -1,0 +1,25 @@
+# rEFInd 0.14.2 example configuration for dual-disk macOS (OpenCore) + Windows
+# Place as \EFI\BOOT\refind.conf alongside renamed refind_x64.efi (\EFI\BOOT\BOOTx64.efi) and \EFI\BOOT\icons\
+# Replace the two Partition Unique GUIDs (PARTUUID, without {}) with your own ESP GUIDs.
+# On Windows PowerShell: Get-Partition | Where-Object Type -eq 'System' | Select-Object DiskNumber, PartitionNumber, Guid
+
+timeout 5
+use_nvram false
+use_graphics_for osx,windows
+showtools reboot,shutdown,firmware
+default_selection "macOS Sequoia"
+scanfor manual,external
+
+menuentry "macOS Sequoia" {
+    icon \EFI\BOOT\icons\os_mac.png
+    ostype MacOS
+    graphics on
+    volume <MACOS_DISK_ESP_PARTUUID>
+    loader \EFI\OC\OpenCore.efi
+}
+
+menuentry "Windows" {
+    icon \EFI\BOOT\icons\os_win8.png
+    volume <WINDOWS_DISK_ESP_PARTUUID>
+    loader \EFI\Microsoft\Boot\bootmgfw.efi
+}

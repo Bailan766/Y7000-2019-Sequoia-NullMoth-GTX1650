@@ -37,7 +37,20 @@
   - `1`：首次进桌面一键入口，复制工具并切换 `config-stage1.plist`
   - `UnPlugged.command`：原版 [corpnewt/UnPlugged](https://github.com/corpnewt/UnPlugged) 备份
   - `装完后工具/`：`1-切换配置并重启.command`、`2-安装独显驱动.command`（含 `macos` 大小写兼容与动态 EFI 分区探测）、常用工具
-- **`黑苹果完整步骤.txt`** & **`docs/`**：完整图文排错交接记录与操作流程
+- **`rEFInd/`**：双盘双系统前置引导菜单模板（[`refind.conf.example`](./rEFInd/refind.conf.example) 与 [部署说明](./rEFInd/README.md)），用于彻底绕开 OpenCore 直启 Windows 蓝屏 `0x7E`
+- **`黑苹果完整步骤.txt`** & **`docs/`**：完整图文排错交接记录与操作流程（含折腾实录 [`docs/JOURNEY.md`](./docs/JOURNEY.md)）
+
+---
+
+## 双系统无痛引导（rEFInd 0.14.2 + OpenCore）
+
+由于 macOS（西数蓝盘 SATA）与 Windows（三星 PM981 NVMe）分盘使用各自独立的 ESP，从 OpenCore 菜单直链 Windows 容易触发 `0x7E` 蓝屏；本机验证最稳妥的双引导方案是在 OpenCore 前面加一层 **rEFInd 0.14.2**：
+
+1. 在 macOS 盘的 `\EFI\BOOT\BOOTx64.efi` 部署 **rEFInd 0.14.2**（参考 [`rEFInd/README.md`](./rEFInd/README.md) 与 [`rEFInd/refind.conf.example`](./rEFInd/refind.conf.example)）；
+2. **Windows** 菜单项直接按分区 GUID 原生链入 Windows 盘的 `\EFI\Microsoft\Boot\bootmgfw.efi`（**完全绕开 OpenCore**，不出现 `0x7E`）；
+3. **macOS Sequoia** 菜单项链入 macOS 盘的 `\EFI\OC\OpenCore.efi`；
+4. 在联想 BIOS（`F2` → `Boot`）中把西数蓝盘设为第一启动项并 `F10` 保存，避免 Windows 启动后抢回第一顺位；
+5. 双系统都验证无误后，可将 `EFI/OC/config.plist` 中的 `Misc -> Boot -> ShowPicker` 设为 `false` 隐藏第二层 OpenCore 菜单（仓库默认配置仍保持 `ShowPicker = true` 方便纯 OpenCore 用户首次安装）；以后临时需要进 OpenCore 菜单时，在 rEFInd 回车选 macOS 后立刻按住 **`Esc`** 即可呼出。
 
 ---
 
@@ -57,5 +70,5 @@
 
 ## 免责与致谢
 
-- 感谢 [Acidanthera](https://github.com/acidanthera)（OpenCore / Lilu / VirtualSMC / AppleALC 等）、[corpnewt](https://github.com/corpnewt)（UnPlugged / MountEFI / GenSMBIOS）、[NullMoth](https://github.com/nullmoth/nvidia-macos-driver) 等开源项目。
+- 感谢 [Acidanthera](https://github.com/acidanthera)（OpenCore / Lilu / VirtualSMC / AppleALC 等）、[corpnewt](https://github.com/corpnewt)（UnPlugged / MountEFI / GenSMBIOS）、[NullMoth](https://github.com/nullmoth/nvidia-macos-driver)、[rEFInd](https://www.rodsbooks.com/refind/)（Roderick W. Smith）等开源项目。
 - 仅供个人学习交流，修改磁盘分区与引导前请务必备份重要数据。

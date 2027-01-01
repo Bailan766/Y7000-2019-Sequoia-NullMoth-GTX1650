@@ -126,7 +126,7 @@ OpenCore 选 macos，进桌面。
 - **Windows 不要从 OpenCore 启动。**
   当前配置下会蓝屏 0x7E。
   进 Windows 用 F12 选 Windows Boot Manager；
-  把 Windows 修进 OpenCore 是后续待办。
+  已通过前置部署 **rEFInd 0.14.2** 彻底绕开 OpenCore 原生引导 Windows 解决。
 - **AirportItlwm 版本要对系统。**
   Sonoma 版驱动放进 Sequoia 连不上网还可能 panic，
   恢复在线安装阶段老实插网线。
@@ -153,14 +153,20 @@ OpenCore 选 macos，进桌面。
   SSDT-EC-USBX-LAPTOP、SSDT-XOSI 与 _OSI 改名补丁后仍蓝，
   这三样排除。进 Windows 继续 F12 选 Windows Boot Manager。
 
+### 2027-01-01 随后：rEFInd 双系统菜单收官
+
+- 既然双盘各自有独立 ESP、且 F12 直进 Windows 100% 稳定，不再继续反复重启死磕 OpenCore 引导 Windows，改在西数蓝盘 `EFI/BOOT/BOOTx64.efi` 前置部署官方 **rEFInd 0.14.2**（不放 `drivers_x64`，`use_nvram false`，`scanfor manual,external`）：Windows 项原生直链三星 PM981 的 `\EFI\Microsoft\Boot\bootmgfw.efi`，macOS 项链到西数蓝盘的 `\EFI\OC\OpenCore.efi`（`ostype MacOS` + `graphics on`）。
+- 部署后第一次从 rEFInd 进 macOS 曾卡苹果界面，排查发现不是 rEFInd 的问题，而是之前排查 `0x7E` 时蓝盘 `config.plist`（及旧备份）还留着禁用掉的 `SSDT-EC-USBX-LAPTOP`、`SSDT-XOSI`、`_OSI to XOSI rename` 以及 `NormalizeHeaders` / `SyncTableIds` / `EnableVectorAcceleration`。全部恢复启用并 Reset NVRAM 后秒进桌面。
+- 进联想 BIOS（`F2` → `Boot`）把西数蓝盘固定到第一启动项，解决 Windows 启动后自动抢回第一顺位的问题。
+- 确认 rEFInd 进 Windows 与 macOS 都正常后，将 OpenCore 的 `Misc -> Boot -> ShowPicker` 改为 `false` 隐藏第二层菜单（临时需要 OpenCore 菜单时按住 `Esc` 呼出），双系统一步到位。
+
 ## 还没完的事
 
 - [x] 拔 U 盘，验证西数蓝盘 ESP 能独立引导 macOS
 - [x] 验证 GTX 1650 的 Metal 加速（Metal 3，144 Hz）
 - [x] 连 Wi-Fi 实测上网
 - [ ] 系统设置里允许 NullMoth 系统扩展（如有提示）
-- [ ] 改 config，让 Windows 能从 OpenCore 正常启动
-      （SMBIOS 与 EC/XOSI 三样已排除，继续排查中）
+- [x] 解决双系统无缝启动：前置 rEFInd 0.14.2 绕开 OpenCore 原生引导 Windows（彻底告别 0x7E），BIOS 固定西数蓝盘第一启动项，并隐藏 OpenCore 第二层菜单
 - [x] 时区改回上海
 - [ ] 卖 Y7000 换小屏平板的计划，正式取消还是继续搁置
 
